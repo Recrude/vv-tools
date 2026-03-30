@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>image to urls</title>
+    <style>
+        :root {
+            --bg: #e7e7e7;
+            --panel: #ffffff;
+            --text: #111111;
+            --muted: #666666;
+            --line: #111111;
+            --danger: #b42318;
+            --success: #17663a;
+            --size: 14px;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, Helvetica, sans-serif;
+            color: var(--text);
+            background: var(--bg);
+            font-size: var(--size);
+            font-weight: 400;
+        }
+
+        button,
+        input,
+        select {
+            font: inherit;
+        }
+
+        .app {
+            width: min(1120px, calc(100vw - 32px));
+            margin: 0 auto;
+            padding: 20px 0 40px;
+        }
+
+        .panel,
+        .dropzone {
+            border: 1px solid var(--line);
+            background: var(--panel);
+        }
+
+        .hero {
+            padding: 32px;
+            margin-bottom: 16px;
+            text-align: center;
+        }
+
+        .hero-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .logo {
+            width: min(100%, 320px);
+            display: block;
+        }
+
+        .hero-copy p,
+        .panel p,
+        .status,
+        .meta,
+        .note,
+        .result-url {
+            margin: 0;
+            line-height: 1.45;
+        }
+
+        .hero-copy p:first-child {
+            text-transform: uppercase;
+            margin-bottom: 4px;
+            font-weight: 700;
+        }
+
+        .hero-copy p:last-child {
+            color: var(--muted);
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) minmax(300px, 360px);
+            gap: 16px;
+            align-items: start;
+        }
+
+        .stack {
+            display: grid;
+            gap: 16px;
+            align-content: start;
+        }
+
+        .dropzone {
+            padding: 16px;
+            cursor: pointer;
+            transition: background 0.15s ease;
+        }
+
+        .dropzone.dragover {
+            background: #efede7;
+        }
+
+        .dropzone strong {
+            display: block;
+            margin-bottom: 4px;
+            font-size: var(--size);
+            font-weight: 700;
+        }
+
+        .dropzone span {
+            display: block;
+            color: var(--muted);
+        }
+
+        .stage-prompt {
+            min-height: 320px;
+            display: grid;
+            place-items: center;
+            text-align: center;
+        }
+
+        .stage-preview {
+            display: none;
+            gap: 12px;
+            width: 100%;
+        }
+
+        .dropzone.has-image .stage-prompt {
+            display: none;
+        }
+
+        .dropzone.has-image .stage-preview {
+            display: grid;
+        }
+
+        .panel {
+            padding: 16px;
+        }
+
+        .panel h2 {
+            margin: 0 0 12px;
+            text-transform: uppercase;
+            font-size: var(--size);
+            font-weight: 700;
+        }
+
+        .field {
+            display: grid;
+            gap: 6px;
+            margin-bottom: 12px;
+        }
+
+        /* .field:last-child {
+            margin-bottom: 0;
+        } */
+
+        .field label {
+            font-weight: 700;
+        }
+
+        .field input {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid var(--line);
+            background: #fff;
+            color: var(--text);
+            font-size: var(--size);
+        }
+
+        .field select {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid var(--line);
+            background: #fff;
+            color: var(--text);
+            font-size: var(--size);
+        }
+
+        .field small {
+            color: var(--muted);
+            line-height: 1.4;
+        }
+
+        .row {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px;
+        }
+
+        .actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 12px;
+        }
+
+        .button {
+            appearance: none;
+            border: 1px solid var(--line);
+            background: #fff;
+            color: var(--text);
+            padding: 10px 12px;
+            cursor: pointer;
+            font-weight: 700;
+            text-decoration: none;
+            font-size: var(--size);
+        }
+
+        .button.primary {
+            background: #111;
+            color: #fff;
+        }
+
+        .button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .preview-frame {
+            border: 1px solid var(--line);
+            background: #fafafa;
+            min-height: 520px;
+            display: grid;
+            place-items: center;
+            overflow: hidden;
+            padding: 24px;
+        }
+
+        .preview-frame img {
+            max-width: 100%;
+            max-height: 640px;
+            display: block;
+        }
+
+        .meta-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px;
+        }
+
+        .meta-box {
+            border: 1px solid var(--line);
+            padding: 12px;
+            background: #fff;
+        }
+
+        .meta-box .label {
+            display: block;
+            text-transform: uppercase;
+            color: var(--muted);
+            margin-bottom: 4px;
+            font-weight: 700;
+        }
+
+        .status {
+            padding-top: 12px;
+            margin-top: 12px;
+            min-height: 34px;
+        }
+
+        .status.error {
+            color: var(--danger);
+        }
+
+        .status.success {
+            color: var(--success);
+        }
+
+        .warning {
+            border: 1px solid var(--line);
+            background: #fafafa;
+            padding: 12px;
+            line-height: 1.5;
+        }
+
+        .result-box {
+            border: 1px solid var(--line);
+            padding: 12px;
+            background: #fff;
+            display: grid;
+            gap: 10px;
+        }
+
+        .result-url {
+            word-break: break-all;
+        }
+
+        .recent-list {
+            display: grid;
+            gap: 8px;
+        }
+
+        .recent-item {
+            border: 1px solid var(--line);
+            background: #fff;
+            padding: 12px;
+        }
+
+        .recent-item a {
+            color: inherit;
+            word-break: break-all;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        @media (max-width: 920px) {
+            .grid,
+            .row {
+                grid-template-columns: 1fr;
+            }
+
+            .preview-frame {
+                min-height: 360px;
+                padding: 16px;
+            }
+
+            .app {
+                width: min(100vw - 20px, 1120px);
+                padding-top: 12px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app">
+        <header class="hero">
+            <div class="hero-grid">
+                <img class="logo" src="./SVG/image-to-urls.svg" alt="image to urls">
+            </div>
+        </header>
+
+        <main class="grid">
+            <section class="stack">
+                <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="이미지 업로드 영역">
+                    <div class="stage-prompt">
+                        <div>
+                        <strong>DROP IMAGE HERE</strong>
+                        <span>또는 클릭해서 파일 선택</span>
+                        </div>
+                    </div>
+                    <div class="stage-preview">
+                        <div class="preview-frame">
+                            <img id="previewImage" class="hidden" alt="변환 미리보기">
+                        </div>
+                        <div class="meta-grid">
+                            <div class="meta-box">
+                                <span class="label">Original</span>
+                                <p id="originalMeta" class="meta">-</p>
+                            </div>
+                            <div class="meta-box">
+                                <span class="label">Output</span>
+                                <p id="outputMeta" class="meta">-</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <aside class="stack">
+                <div class="panel">
+                    <h2>Token</h2>
+                    <div class="field">
+                        <label for="tokenInput">GitHub Fine-grained PAT</label>
+                        <input id="tokenInput" type="password" placeholder="github_pat_...">
+                        <small>`visinst/test` / `Contents: Read and write`</small>
+                    </div>
+                    <div class="actions">
+                        <button id="toggleTokenButton" class="button" type="button">토큰 보기</button>
+                        <button id="clearTokenButton" class="button" type="button">토큰 삭제</button>
+                    </div>
+                    <p id="tokenState" class="status">토큰이 아직 저장되지 않았습니다.</p>
+                </div>
+
+                <div class="panel">
+                    <h2>Convert</h2>
+                    <div class="row">
+                        <div class="field">
+                            <label for="maxWidthInput">Max width (px)</label>
+                            <input id="maxWidthInput" type="number" min="1" step="1" value="300">
+                        </div>
+                        <div class="field">
+                            <label for="maxHeightInput">Max height (px)</label>
+                            <input id="maxHeightInput" type="number" min="1" step="1" value="300">
+                        </div>
+                    </div>
+                    <div class="field">
+                        <label for="qualityInput">WebP quality (0.1 - 1.0)</label>
+                        <input id="qualityInput" type="number" min="0.1" max="1" step="0.05" value="0.82">
+                    </div>
+                    <div class="field">
+                        <label for="filenamePreview">Generated filename</label>
+                        <input id="filenamePreview" type="text" value="-">
+                    </div>
+                </div>
+
+                <div class="panel">
+                    <h2>Upload</h2>
+                    <div class="field">
+                        <label for="folderSelect">Folder</label>
+                        <select id="folderSelect">
+                            <option value="wikimage">wikimage</option>
+                            <option value="assets/lab-photo">assets/lab-photo</option>
+                            <option value="__custom__">직접 입력</option>
+                        </select>
+                    </div>
+                    <div id="customFolderField" class="field hidden">
+                        <label for="customFolderInput">Custom folder</label>
+                        <input id="customFolderInput" type="text" placeholder="new-folder 또는 assets/new-folder">
+                    </div>
+                    <div class="warning">
+                        토큰은 `localStorage`에 저장됩니다.
+                    </div>
+                    <div class="actions">
+                        <button id="uploadButton" class="button primary" type="button" disabled>변환 후 업로드</button>
+                        <button id="copyButton" class="button" type="button" disabled>URL 복사</button>
+                    </div>
+                    <p id="statusText" class="status">이미지를 올리면 여기서 진행 상태를 보여줍니다.</p>
+                </div>
+
+                <div class="panel">
+                    <h2>Result</h2>
+                    <div class="result-box">
+                        <p id="resultUrl" class="result-url">아직 생성된 URL이 없습니다.</p>
+                        <div class="actions">
+                            <a id="openLink" class="button hidden" href="#" target="_blank" rel="noreferrer">새 탭에서 열기</a>
+                        </div>
+                    </div>
+                </div>
+
+            </aside>
+        </main>
+    </div>
+
+    <input id="fileInput" class="hidden" type="file" accept="image/*">
+
+    <script>
+        const STORAGE_KEYS = {
+            token: "image-to-urls.github-token"
+        };
+
+        const GITHUB_CONFIG = {
+            owner: "visinst",
+            repo: "test",
+            branch: "main",
+            baseUploadPath: "storage"
+        };
+
+        const state = {
+            file: null,
+            originalWidth: 0,
+            originalHeight: 0,
+            outputBlob: null,
+            outputWidth: 0,
+            outputHeight: 0,
+            generatedFileName: "",
+            isCustomFileName: false,
+            uploadedUrl: "",
+            previewUrl: ""
+        };
+
+        const elements = {
+            fileInput: document.getElementById("fileInput"),
+            dropzone: document.getElementById("dropzone"),
+            previewImage: document.getElementById("previewImage"),
+            originalMeta: document.getElementById("originalMeta"),
+            outputMeta: document.getElementById("outputMeta"),
+            tokenInput: document.getElementById("tokenInput"),
+            toggleTokenButton: document.getElementById("toggleTokenButton"),
+            clearTokenButton: document.getElementById("clearTokenButton"),
+            tokenState: document.getElementById("tokenState"),
+            maxWidthInput: document.getElementById("maxWidthInput"),
+            maxHeightInput: document.getElementById("maxHeightInput"),
+            qualityInput: document.getElementById("qualityInput"),
+            filenamePreview: document.getElementById("filenamePreview"),
+            folderSelect: document.getElementById("folderSelect"),
+            customFolderField: document.getElementById("customFolderField"),
+            customFolderInput: document.getElementById("customFolderInput"),
+            uploadButton: document.getElementById("uploadButton"),
+            copyButton: document.getElementById("copyButton"),
+            statusText: document.getElementById("statusText"),
+            resultUrl: document.getElementById("resultUrl"),
+            openLink: document.getElementById("openLink"),
+        };
+
+        function formatBytes(bytes) {
+            if (!Number.isFinite(bytes) || bytes <= 0) {
+                return "0 B";
+            }
+
+            const units = ["B", "KB", "MB", "GB"];
+            const index = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1);
+            const value = bytes / Math.pow(1024, index);
+            return `${value.toFixed(index === 0 ? 0 : 2)} ${units[index]}`;
+        }
+
+        function slugifyFileName(name) {
+            return name
+                .toLowerCase()
+                .replace(/\.[^.]+$/, "")
+                .replace(/[^a-z0-9]+/g, "-")
+                .replace(/^-+|-+$/g, "") || "image";
+        }
+
+        function randomSuffix() {
+            return Math.random().toString(36).slice(2, 8);
+        }
+
+        function normalizeFileName(value) {
+            const cleaned = value
+                .trim()
+                .toLowerCase()
+                .replace(/\.[^.]+$/, "")
+                .replace(/[^a-z0-9-_]+/g, "-")
+                .replace(/-+/g, "-")
+                .replace(/^-+|-+$/g, "") || "image";
+
+            return `${cleaned}.webp`;
+        }
+
+        function normalizeFolderPath(value) {
+            return value
+                .trim()
+                .toLowerCase()
+                .replace(/^\/+|\/+$/g, "")
+                .replace(/[^a-z0-9/_-]+/g, "-")
+                .replace(/\/+/g, "/")
+                .replace(/-+/g, "-");
+        }
+
+        function getSelectedFolderPath() {
+            const selectedValue = elements.folderSelect.value;
+            const relativePath = selectedValue === "__custom__"
+                ? normalizeFolderPath(elements.customFolderInput.value)
+                : selectedValue;
+
+            if (!relativePath) {
+                return "";
+            }
+
+            return `${GITHUB_CONFIG.baseUploadPath}/${relativePath}`;
+        }
+
+        function syncFolderUI() {
+            const isCustom = elements.folderSelect.value === "__custom__";
+            elements.customFolderField.classList.toggle("hidden", !isCustom);
+        }
+
+        function getToken() {
+            return elements.tokenInput.value.trim();
+        }
+
+        function saveToken() {
+            const token = getToken();
+            if (token) {
+                localStorage.setItem(STORAGE_KEYS.token, token);
+                setTokenState("토큰이 브라우저에 저장되었습니다.", "success");
+            } else {
+                localStorage.removeItem(STORAGE_KEYS.token);
+                setTokenState("토큰이 아직 저장되지 않았습니다.", "");
+            }
+        }
+
+        function setTokenState(message, variant) {
+            elements.tokenState.textContent = message;
+            elements.tokenState.className = "status";
+            if (variant) {
+                elements.tokenState.classList.add(variant);
+            }
+        }
+
+        function setStatus(message, variant) {
+            elements.statusText.textContent = message;
+            elements.statusText.className = "status";
+            if (variant) {
+                elements.statusText.classList.add(variant);
+            }
+        }
+
+        function setResultUrl(url) {
+            state.uploadedUrl = url;
+            elements.resultUrl.textContent = url || "아직 생성된 URL이 없습니다.";
+            elements.copyButton.disabled = !url;
+            if (url) {
+                elements.openLink.href = url;
+                elements.openLink.classList.remove("hidden");
+            } else {
+                elements.openLink.classList.add("hidden");
+            }
+        }
+
+        function readImageDimensions(file) {
+            return new Promise((resolve, reject) => {
+                const image = new Image();
+                const objectUrl = URL.createObjectURL(file);
+
+                image.onload = () => {
+                    resolve({
+                        width: image.naturalWidth,
+                        height: image.naturalHeight,
+                        image,
+                        objectUrl
+                    });
+                };
+
+                image.onerror = () => {
+                    URL.revokeObjectURL(objectUrl);
+                    reject(new Error("이미지를 읽을 수 없습니다."));
+                };
+
+                image.src = objectUrl;
+            });
+        }
+
+        function buildOutputName(baseName, width) {
+            return `${baseName}_${width}_${randomSuffix()}.webp`;
+        }
+
+        async function renderTransformedPreview() {
+            if (!state.file) {
+                return;
+            }
+
+            const quality = Math.min(1, Math.max(0.1, Number(elements.qualityInput.value) || 0.82));
+            const maxWidth = Math.max(1, Number(elements.maxWidthInput.value) || state.originalWidth || 1);
+            const maxHeight = Math.max(1, Number(elements.maxHeightInput.value) || state.originalHeight || 1);
+            const scale = Math.min(maxWidth / state.originalWidth, maxHeight / state.originalHeight, 1);
+            const outputWidth = Math.max(1, Math.round(state.originalWidth * scale));
+            const outputHeight = Math.max(1, Math.round(state.originalHeight * scale));
+            const canvas = document.createElement("canvas");
+            const ctx = canvas.getContext("2d");
+
+            if (!ctx) {
+                throw new Error("브라우저가 canvas를 지원하지 않습니다.");
+            }
+
+            canvas.width = outputWidth;
+            canvas.height = outputHeight;
+            ctx.drawImage(state.imageElement, 0, 0, outputWidth, outputHeight);
+
+            const blob = await new Promise((resolve, reject) => {
+                canvas.toBlob((generatedBlob) => {
+                    if (!generatedBlob) {
+                        reject(new Error("WebP 변환에 실패했습니다."));
+                        return;
+                    }
+                    resolve(generatedBlob);
+                }, "image/webp", quality);
+            });
+
+            state.outputBlob = blob;
+            state.outputWidth = outputWidth;
+            state.outputHeight = outputHeight;
+            if (!state.isCustomFileName || !state.generatedFileName) {
+                state.generatedFileName = buildOutputName(slugifyFileName(state.file.name), outputWidth);
+            }
+            elements.filenamePreview.value = state.generatedFileName;
+
+            if (state.previewUrl) {
+                URL.revokeObjectURL(state.previewUrl);
+            }
+            state.previewUrl = URL.createObjectURL(blob);
+
+            elements.previewImage.src = state.previewUrl;
+            elements.previewImage.classList.remove("hidden");
+            elements.dropzone.classList.add("has-image");
+            elements.originalMeta.textContent = `${state.originalWidth} x ${state.originalHeight} / ${formatBytes(state.file.size)}`;
+            elements.outputMeta.textContent = `${outputWidth} x ${outputHeight} / ${formatBytes(blob.size)} / quality ${quality.toFixed(2)}`;
+            elements.uploadButton.disabled = !getToken() || !state.outputBlob;
+            setStatus("변환 준비가 완료되었습니다. 업로드 버튼을 눌러 GitHub에 전송하세요.", "");
+        }
+
+        async function handleFileSelection(file) {
+            if (!file || !file.type.startsWith("image/")) {
+                setStatus("이미지 파일만 업로드할 수 있습니다.", "error");
+                return;
+            }
+
+            setStatus("이미지를 읽는 중입니다...", "");
+            setResultUrl("");
+
+            const { width, height, image, objectUrl } = await readImageDimensions(file);
+            state.file = file;
+            state.originalWidth = width;
+            state.originalHeight = height;
+            state.imageElement = image;
+            state.isCustomFileName = false;
+            state.generatedFileName = "";
+
+            await renderTransformedPreview();
+            URL.revokeObjectURL(objectUrl);
+        }
+
+        function blobToBase64(blob) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onloadend = () => {
+                    const result = reader.result;
+                    if (typeof result !== "string") {
+                        reject(new Error("파일 인코딩에 실패했습니다."));
+                        return;
+                    }
+                    resolve(result.split(",")[1]);
+                };
+                reader.onerror = () => reject(new Error("파일 인코딩에 실패했습니다."));
+                reader.readAsDataURL(blob);
+            });
+        }
+
+        async function uploadToGitHub() {
+            const token = getToken();
+            if (!token) {
+                setStatus("GitHub 토큰을 먼저 입력하세요.", "error");
+                return;
+            }
+
+            if (!state.outputBlob || !state.generatedFileName) {
+                setStatus("먼저 이미지를 업로드하고 변환 결과를 준비하세요.", "error");
+                return;
+            }
+
+            const uploadPath = getSelectedFolderPath();
+            if (!uploadPath) {
+                setStatus("업로드 폴더를 선택하거나 새 폴더명을 입력하세요.", "error");
+                return;
+            }
+
+            elements.uploadButton.disabled = true;
+            setStatus("GitHub 저장소에 업로드하는 중입니다...", "");
+
+            const content = await blobToBase64(state.outputBlob);
+            const path = `${uploadPath}/${state.generatedFileName}`;
+            const apiUrl = `https://api.github.com/repos/${GITHUB_CONFIG.owner}/${GITHUB_CONFIG.repo}/contents/${path}`;
+
+            const response = await fetch(apiUrl, {
+                method: "PUT",
+                headers: {
+                    "Authorization": `Bearer ${token}`,
+                    "Accept": "application/vnd.github+json",
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    message: `upload ${state.generatedFileName} via image-to-urls`,
+                    content,
+                    branch: GITHUB_CONFIG.branch
+                })
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                const message = data && data.message ? data.message : "알 수 없는 오류";
+                throw new Error(message);
+            }
+
+            const rawUrl = `https://raw.githubusercontent.com/${GITHUB_CONFIG.owner}/${GITHUB_CONFIG.repo}/refs/heads/${GITHUB_CONFIG.branch}/${path}`;
+            setResultUrl(rawUrl);
+            setStatus("업로드가 완료되었습니다. URL을 바로 복사할 수 있습니다.", "success");
+        }
+
+        async function copyUrl() {
+            if (!state.uploadedUrl) {
+                return;
+            }
+
+            await navigator.clipboard.writeText(state.uploadedUrl);
+            setStatus("URL이 클립보드에 복사되었습니다.", "success");
+        }
+
+        function restoreStoredValues() {
+            const savedToken = localStorage.getItem(STORAGE_KEYS.token);
+            if (savedToken) {
+                elements.tokenInput.value = savedToken;
+                setTokenState("저장된 토큰을 불러왔습니다.", "success");
+            }
+            syncFolderUI();
+        }
+
+        function bindEvents() {
+            elements.dropzone.addEventListener("click", () => elements.fileInput.click());
+            elements.dropzone.addEventListener("keydown", (event) => {
+                if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    elements.fileInput.click();
+                }
+            });
+
+            ["dragenter", "dragover"].forEach((eventName) => {
+                elements.dropzone.addEventListener(eventName, (event) => {
+                    event.preventDefault();
+                    elements.dropzone.classList.add("dragover");
+                });
+            });
+
+            ["dragleave", "drop"].forEach((eventName) => {
+                elements.dropzone.addEventListener(eventName, (event) => {
+                    event.preventDefault();
+                    elements.dropzone.classList.remove("dragover");
+                });
+            });
+
+            elements.dropzone.addEventListener("drop", async (event) => {
+                const [file] = event.dataTransfer.files;
+                if (file) {
+                    try {
+                        await handleFileSelection(file);
+                    } catch (error) {
+                        setStatus(error.message, "error");
+                    }
+                }
+            });
+
+            elements.fileInput.addEventListener("change", async (event) => {
+                const [file] = event.target.files;
+                if (file) {
+                    try {
+                        await handleFileSelection(file);
+                    } catch (error) {
+                        setStatus(error.message, "error");
+                    }
+                }
+            });
+
+            [elements.maxWidthInput, elements.maxHeightInput, elements.qualityInput].forEach((input) => {
+                input.addEventListener("input", async () => {
+                    if (!state.file) {
+                        return;
+                    }
+
+                    try {
+                        await renderTransformedPreview();
+                    } catch (error) {
+                        setStatus(error.message, "error");
+                    }
+                });
+            });
+
+            elements.tokenInput.addEventListener("input", () => {
+                saveToken();
+                elements.uploadButton.disabled = !getToken() || !state.outputBlob;
+            });
+
+            elements.folderSelect.addEventListener("change", () => {
+                syncFolderUI();
+            });
+
+            elements.filenamePreview.addEventListener("input", () => {
+                const value = elements.filenamePreview.value.trim();
+                if (!value) {
+                    state.isCustomFileName = false;
+                    state.generatedFileName = "";
+                    return;
+                }
+
+                state.isCustomFileName = true;
+                state.generatedFileName = normalizeFileName(value);
+            });
+
+            elements.filenamePreview.addEventListener("blur", () => {
+                if (!elements.filenamePreview.value.trim()) {
+                    if (state.file) {
+                        state.isCustomFileName = false;
+                        renderTransformedPreview().catch((error) => {
+                            setStatus(error.message, "error");
+                        });
+                    }
+                    return;
+                }
+
+                elements.filenamePreview.value = normalizeFileName(elements.filenamePreview.value);
+                state.generatedFileName = elements.filenamePreview.value;
+            });
+
+            elements.toggleTokenButton.addEventListener("click", () => {
+                const isPassword = elements.tokenInput.type === "password";
+                elements.tokenInput.type = isPassword ? "text" : "password";
+                elements.toggleTokenButton.textContent = isPassword ? "토큰 숨기기" : "토큰 보기";
+            });
+
+            elements.clearTokenButton.addEventListener("click", () => {
+                elements.tokenInput.value = "";
+                saveToken();
+                elements.uploadButton.disabled = true;
+            });
+
+            elements.uploadButton.addEventListener("click", async () => {
+                try {
+                    await uploadToGitHub();
+                } catch (error) {
+                    setStatus(`업로드 실패: ${error.message}`, "error");
+                } finally {
+                    elements.uploadButton.disabled = !getToken() || !state.outputBlob;
+                }
+            });
+
+            elements.copyButton.addEventListener("click", async () => {
+                try {
+                    await copyUrl();
+                } catch (error) {
+                    setStatus(`복사 실패: ${error.message}`, "error");
+                }
+            });
+        }
+
+        restoreStoredValues();
+        bindEvents();
+    </script>
+</body>
+</html>
